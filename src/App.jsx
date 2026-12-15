@@ -13,8 +13,7 @@ const STATIC_IMAGES = [
   "/flower.webp",
   "/frame.webp",
   "/rsvp.webp",
-  "/s2.webp",
-  "/thumb.webp",
+  "/thumb.jpg",
   "/welcome.webp",
   ...GALLERY_IMAGES,
 ];
