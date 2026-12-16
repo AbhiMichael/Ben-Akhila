@@ -265,43 +265,24 @@ export default function DoorIntro({
           }
         }
 
-        /* Inline loading indicator positioned above the wax seal */
+        /* Inline loading text positioned above the wax seal */
         .wc-door-loading-badge {
           position: absolute;
-          top: 24%;
+          top: 16%;
           left: 50%;
           transform: translateX(-50%);
           z-index: 4;
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
           font-family: var(--serif);
           font-style: italic;
-          font-size: 0.82rem;
-          letter-spacing: 0.14em;
+          font-size: 0.8rem;
+          letter-spacing: 0.16em;
           text-transform: uppercase;
           color: #7a5832;
-          background: rgba(252, 246, 232, 0.82);
-          border: 1px solid rgba(184, 135, 79, 0.35);
-          padding: 6px 14px;
-          border-radius: 999px;
-          backdrop-filter: blur(2px);
+          background: none;
+          border: none;
+          outline: none;
           pointer-events: none;
           white-space: nowrap;
-        }
-
-        .wc-door-loading-ring {
-          width: 13px;
-          height: 13px;
-          border-radius: 50%;
-          border: 1.5px solid rgba(184, 135, 79, 0.3);
-          border-top-color: #8c6a41;
-          animation: wc-door-spin 0.9s linear infinite;
-          flex-shrink: 0;
-        }
-
-        @keyframes wc-door-spin {
-          to { transform: rotate(360deg); }
         }
 
         /* Drifting golden dust particles when opening */
@@ -362,10 +343,9 @@ export default function DoorIntro({
       </div>
 
       {!isReady && (
-        <div className="wc-door-loading-badge" aria-live="polite">
-          <span className="wc-door-loading-ring" aria-hidden="true" />
-          <span>Loading {loadProgress}%</span>
-        </div>
+        <span className="wc-door-loading-badge" aria-live="polite">
+          Loading {loadProgress}%
+        </span>
       )}
 
       {isReady && !isOpening && (
