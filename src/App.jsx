@@ -130,14 +130,19 @@ function SpeakerOffIcon() {
 }
 
 export default function App() {
+  const loaderRef = useRef(null);
+  const loaderTextRef = useRef(null);
+  const musicHintRef = useRef(null);
+
   // Background music: Default state is Speaker ON (isMuted = false)
   const audioRef = useRef(null);
   const [isMuted, setIsMuted] = useState(false);
 
-  // Starts as "off" and flips to "on" the moment the visitor interacts
+  // Loading-screen hint only: starts as "off" and flips to "on" the moment
+  // the visitor interacts with the page (click/tap/scroll/key), independent
+  // of the real toggle button above.
   const [hintUnlocked, setHintUnlocked] = useState(false);
 
-  const [loadProgress, setLoadProgress] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isDoorOpening, setIsDoorOpening] = useState(false);
   const [isDoorOpened, setIsDoorOpened] = useState(false);
@@ -251,8 +256,12 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
-    // Preload the music itself as part of the loading progress,
-    // so it's fully buffered and ready when the doors open.
+    if (musicHintRef.current) {
+      musicHintRef.current.classList.remove("is-visible");
+    }
+
+    // Preload the music itself as part of the loading-screen progress,
+    // so it's fully buffered and ready when the doors are revealed.
     function loadAudio() {
       return new Promise((resolve) => {
         const audio = audioRef.current;
@@ -299,26 +308,33 @@ export default function App() {
         if (cancelled) return;
         loaded++;
         const pct = Math.round((loaded / totalToLoad) * 100);
-        setLoadProgress(pct);
+        if (loaderTextRef.current) {
+          loaderTextRef.current.textContent = `Loading ${pct}%`;
+        }
+        if (musicHintRef.current && pct >= 15) {
+          musicHintRef.current.classList.add("is-visible");
+        }
       };
 
-      // Load door.png first so the closed cover is crisp immediately,
-      // then load audio and the remaining images in parallel.
-      await loadImage("/door.png");
+      // 1. Load the music FIRST, on its own, before other media starts loading.
+      await loadAudio();
       updateProgress();
 
-      jobs.push(loadAudio().then(updateProgress));
-
+      // 2. Load door.png + all project & gallery images in parallel.
       for (const src of STATIC_IMAGES) {
-        if (src === "/door.png") continue;
         jobs.push(loadImage(src).then(updateProgress));
       }
 
       await Promise.all(jobs);
     }
 
+    if (loaderRef.current) {
+      loaderRef.current.classList.remove("is-hidden");
+    }
+
     loadAll().then(() => {
       if (cancelled) return;
+      if (loaderRef.current) loaderRef.current.classList.add("is-hidden");
       setIsLoaded(true);
     });
 
@@ -381,6 +397,48 @@ export default function App() {
           10% { opacity: 0.6; }
           90% { opacity: 0.6; }
           100% { top: 105%; opacity: 0; transform: translateX(70px) rotate(360deg); }
+        }
+
+        .wc-loader{
+          position:fixed; inset:0; background:var(--bg);
+          display:flex; flex-direction:column; align-items:center; justify-content:center;
+          gap:18px; z-index:999; transition:opacity .7s ease;
+        }
+        .wc-loader.is-hidden{ opacity:0; pointer-events:none; }
+        .wc-loader__ring{
+          width:34px; height:34px; border-radius:50%;
+          border:1px solid var(--line); border-top-color:var(--gold);
+          animation:wc-spin 1s linear infinite;
+        }
+        @keyframes wc-spin{ to{ transform:rotate(360deg); } }
+        .wc-loader__text{ font-size:.7rem; letter-spacing:.25em; text-transform:uppercase; color:var(--grey); }
+        .wc-loader__music-hint{
+          font-family: var(--serif);
+          font-style: italic;
+          font-size: .68rem;
+          letter-spacing: .03em;
+          color: var(--gold);
+          opacity: 0;
+          transition: opacity .6s ease;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          background: none;
+        }
+        .wc-loader__music-hint.is-visible{
+          opacity: .85;
+        }
+        .wc-loader__music-hint svg{
+          width: 22px;
+          height: 22px;
+          flex-shrink: 0;
+        }
+        .wc-loader__music-hint svg polygon,
+        .wc-loader__music-hint svg path{
+          fill: var(--gold);
+          stroke: var(--gold);
         }
 
         .wc-first-page-wrap {
@@ -487,6 +545,17 @@ export default function App() {
         )}
       </button>
 
+      <div className="wc-loader" ref={loaderRef}>
+        <div className="wc-loader__ring" />
+        <p className="wc-loader__text" ref={loaderTextRef}>
+          Loading
+        </p>
+        <p className="wc-loader__music-hint" ref={musicHintRef}>
+          <span>click here to start music</span>
+          <SpeakerOnIcon />
+        </p>
+      </div>
+
       {/* Mobile-sized shell for all screen sizes */}
       <div className="wc-mobile-shell">
         <div className="wc-first-page-wrap">
@@ -502,7 +571,6 @@ export default function App() {
 
           <DoorIntro
             isReady={isLoaded}
-            loadProgress={loadProgress}
             onOpenStart={() => setIsDoorOpening(true)}
             onComplete={() => setIsDoorOpened(true)}
           />

@@ -38,7 +38,6 @@ function GoldDust({ count = 18 }) {
 
 export default function DoorIntro({
   isReady,
-  loadProgress = 0,
   onOpenStart,
   onComplete,
 }) {
@@ -232,59 +231,6 @@ export default function DoorIntro({
           opacity: 1;
         }
 
-        /* Subtle pulsing aura on the OPEN wax seal once ready */
-        .wc-door-seal-pulse {
-          position: absolute;
-          top: 36.5%;
-          left: 50%;
-          width: 108px;
-          height: 108px;
-          transform: translate(-50%, -50%);
-          border-radius: 50%;
-          border: 1.5px solid rgba(212, 168, 92, 0.6);
-          box-shadow: 0 0 22px rgba(212, 168, 92, 0.38);
-          z-index: 4;
-          pointer-events: none;
-          animation: wc-seal-breathe 2.2s ease-in-out infinite;
-          transition: opacity 0.35s ease;
-        }
-
-        .wc-door-overlay.is-opening .wc-door-seal-pulse {
-          opacity: 0;
-          animation: none;
-        }
-
-        @keyframes wc-seal-breathe {
-          0%, 100% {
-            transform: translate(-50%, -50%) scale(0.95);
-            opacity: 0.35;
-          }
-          50% {
-            transform: translate(-50%, -50%) scale(1.14);
-            opacity: 0.85;
-          }
-        }
-
-        /* Inline loading text positioned above the wax seal */
-        .wc-door-loading-badge {
-          position: absolute;
-          top: 16%;
-          left: 50%;
-          transform: translateX(-50%);
-          z-index: 4;
-          font-family: var(--serif);
-          font-style: italic;
-          font-size: 0.8rem;
-          letter-spacing: 0.16em;
-          text-transform: uppercase;
-          color: #7a5832;
-          background: none;
-          border: none;
-          outline: none;
-          pointer-events: none;
-          white-space: nowrap;
-        }
-
         /* Drifting golden dust particles when opening */
         .wc-door-dust {
           position: absolute;
@@ -341,16 +287,6 @@ export default function DoorIntro({
         />
         <div className="wc-door-shade wc-door-shade--right" />
       </div>
-
-      {!isReady && (
-        <span className="wc-door-loading-badge" aria-live="polite">
-          Loading {loadProgress}%
-        </span>
-      )}
-
-      {isReady && !isOpening && (
-        <div className="wc-door-seal-pulse" aria-hidden="true" />
-      )}
 
       {isOpening && <GoldDust />}
     </div>
