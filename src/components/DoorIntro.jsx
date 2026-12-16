@@ -36,25 +36,23 @@ function GoldDust({ count = 18 }) {
   );
 }
 
-export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
+export default function DoorIntro({
+  isReady,
+  loadProgress = 0,
+  onOpenStart,
+  onComplete,
+}) {
   // phase: "closed" -> "opening" -> "fading" -> "done"
   const [phase, setPhase] = useState("closed");
 
   const startOpening = () => {
+    if (!isReady) return;
     setPhase((prev) => {
       if (prev !== "closed") return prev;
       if (onOpenStart) onOpenStart();
       return "opening";
     });
   };
-
-  // Auto-start after a brief dramatic beat once all assets are loaded,
-  // while still letting the visitor tap immediately to open sooner.
-  useEffect(() => {
-    if (!isReady || phase !== "closed") return;
-    const autoTimer = setTimeout(startOpening, 1200);
-    return () => clearTimeout(autoTimer);
-  }, [isReady, phase]);
 
   useEffect(() => {
     if (phase !== "opening") return;
@@ -78,19 +76,22 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
 
   return (
     <div
-      className={`wc-door-overlay ${isOpening ? "is-opening" : ""} ${
-        isFading ? "is-fading" : ""
-      }`}
-      onClick={isReady ? startOpening : undefined}
+      className={`wc-door-overlay ${isReady ? "is-ready" : ""} ${
+        isOpening ? "is-opening" : ""
+      } ${isFading ? "is-fading" : ""}`}
+      onClick={startOpening}
       role="button"
       tabIndex={0}
+      aria-disabled={!isReady}
       onKeyDown={(e) => {
         if ((e.key === "Enter" || e.key === " ") && isReady) {
           e.preventDefault();
           startOpening();
         }
       }}
-      aria-label="Open wedding invitation doors"
+      aria-label={
+        isReady ? "Click anywhere to open wedding invitation" : "Loading wedding invitation"
+      }
     >
       <style>{`
         .wc-door-overlay {
@@ -102,11 +103,15 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
           overflow: hidden;
           perspective: 1800px;
           perspective-origin: 50% 50%;
-          cursor: pointer;
+          cursor: progress;
           opacity: 1;
           transition: opacity 0.52s ease;
           user-select: none;
           -webkit-tap-highlight-color: transparent;
+        }
+
+        .wc-door-overlay.is-ready {
+          cursor: pointer;
         }
 
         .wc-door-overlay.is-fading {
@@ -120,8 +125,8 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
           inset: 0;
           background: radial-gradient(
             ellipse at 50% 42%,
-            rgba(255, 240, 206, 0.12) 0%,
-            rgba(46, 32, 18, 0.52) 100%
+            rgba(46, 32, 18, 0.08) 0%,
+            rgba(46, 32, 18, 0.42) 100%
           );
           opacity: 1;
           transition: opacity 2.1s cubic-bezier(0.22, 0.85, 0.32, 1);
@@ -133,40 +138,6 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
           opacity: 0;
         }
 
-        /* Center golden light beam spilling through the seam as doors part */
-        .wc-door-seam-glow {
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          left: 50%;
-          width: 4px;
-          transform: translateX(-50%) scaleX(0.3);
-          background: linear-gradient(
-            90deg,
-            transparent 0%,
-            rgba(255, 232, 178, 0.85) 35%,
-            rgba(255, 249, 230, 0.98) 50%,
-            rgba(255, 232, 178, 0.85) 65%,
-            transparent 100%
-          );
-          box-shadow: 0 0 28px 8px rgba(235, 195, 118, 0.55);
-          opacity: 0;
-          z-index: 2;
-          pointer-events: none;
-          transition:
-            opacity 0.6s ease,
-            transform 1.8s cubic-bezier(0.22, 0.85, 0.32, 1);
-        }
-
-        .wc-door-overlay.is-opening .wc-door-seam-glow {
-          opacity: 0.9;
-          transform: translateX(-50%) scaleX(26);
-        }
-
-        .wc-door-overlay.is-fading .wc-door-seam-glow {
-          opacity: 0;
-        }
-
         /* Left & Right 3D Door Leaves */
         .wc-door-leaf {
           position: absolute;
@@ -175,6 +146,7 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
           width: 50%;
           overflow: hidden;
           z-index: 3;
+          pointer-events: none;
           transform-style: preserve-3d;
           backface-visibility: visible;
           will-change: transform;
@@ -200,14 +172,14 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
         .wc-door-overlay.is-opening .wc-door-leaf--left {
           transform: rotateY(-106deg);
           box-shadow:
-            inset -2px 0 6px rgba(240, 205, 140, 0.5),
+            inset -2px 0 6px rgba(240, 205, 140, 0.45),
             18px 0 36px rgba(34, 22, 10, 0.45);
         }
 
         .wc-door-overlay.is-opening .wc-door-leaf--right {
           transform: rotateY(106deg);
           box-shadow:
-            inset 2px 0 6px rgba(240, 205, 140, 0.5),
+            inset 2px 0 6px rgba(240, 205, 140, 0.45),
             -18px 0 36px rgba(34, 22, 10, 0.45);
         }
 
@@ -260,7 +232,7 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
           opacity: 1;
         }
 
-        /* Subtle pulsing aura on the OPEN wax seal while closed */
+        /* Subtle pulsing aura on the OPEN wax seal once ready */
         .wc-door-seal-pulse {
           position: absolute;
           top: 36.5%;
@@ -293,36 +265,43 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
           }
         }
 
-        .wc-door-tap-hint {
+        /* Inline loading indicator positioned above the wax seal */
+        .wc-door-loading-badge {
           position: absolute;
           top: 24%;
           left: 50%;
           transform: translateX(-50%);
           z-index: 4;
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
           font-family: var(--serif);
           font-style: italic;
           font-size: 0.82rem;
           letter-spacing: 0.14em;
           text-transform: uppercase;
           color: #7a5832;
-          background: rgba(252, 246, 232, 0.72);
-          border: 1px solid rgba(184, 135, 79, 0.32);
-          padding: 5px 14px;
+          background: rgba(252, 246, 232, 0.82);
+          border: 1px solid rgba(184, 135, 79, 0.35);
+          padding: 6px 14px;
           border-radius: 999px;
           backdrop-filter: blur(2px);
           pointer-events: none;
-          animation: wc-hint-fade 2.2s ease-in-out infinite;
-          transition: opacity 0.3s ease;
+          white-space: nowrap;
         }
 
-        .wc-door-overlay.is-opening .wc-door-tap-hint {
-          opacity: 0;
-          animation: none;
+        .wc-door-loading-ring {
+          width: 13px;
+          height: 13px;
+          border-radius: 50%;
+          border: 1.5px solid rgba(184, 135, 79, 0.3);
+          border-top-color: #8c6a41;
+          animation: wc-door-spin 0.9s linear infinite;
+          flex-shrink: 0;
         }
 
-        @keyframes wc-hint-fade {
-          0%, 100% { opacity: 0.55; }
-          50% { opacity: 0.95; }
+        @keyframes wc-door-spin {
+          to { transform: rotate(360deg); }
         }
 
         /* Drifting golden dust particles when opening */
@@ -363,7 +342,6 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
       `}</style>
 
       <div className="wc-door-veil" aria-hidden="true" />
-      <div className="wc-door-seam-glow" aria-hidden="true" />
 
       <div className="wc-door-leaf wc-door-leaf--left">
         <img
@@ -383,11 +361,15 @@ export default function DoorIntro({ isReady, onOpenStart, onComplete }) {
         <div className="wc-door-shade wc-door-shade--right" />
       </div>
 
+      {!isReady && (
+        <div className="wc-door-loading-badge" aria-live="polite">
+          <span className="wc-door-loading-ring" aria-hidden="true" />
+          <span>Loading {loadProgress}%</span>
+        </div>
+      )}
+
       {isReady && !isOpening && (
-        <>
-          <div className="wc-door-seal-pulse" aria-hidden="true" />
-          <span className="wc-door-tap-hint">Tap to Open</span>
-        </>
+        <div className="wc-door-seal-pulse" aria-hidden="true" />
       )}
 
       {isOpening && <GoldDust />}
