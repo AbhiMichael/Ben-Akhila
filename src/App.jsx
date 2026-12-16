@@ -5,9 +5,10 @@ import GallerySection, { GALLERY_IMAGES } from "./components/GallerySection";
 import RsvpSection from "./components/RsvpSection";
 import Family from "./components/Family";
 import Invite from "./components/Invite";
-import InvitationSection from "./components/InvitationSection";
+import DoorIntro from "./components/DoorIntro";
 
 const STATIC_IMAGES = [
+  "/door.png",
   "/church1.webp",
   "/couple.webp",
   "/flower.webp",
@@ -129,13 +130,9 @@ function SpeakerOffIcon() {
 }
 
 export default function App() {
-  const videoRef = useRef(null);
-  const heroRef = useRef(null);
   const loaderRef = useRef(null);
   const loaderTextRef = useRef(null);
   const musicHintRef = useRef(null);
-  const contentRef = useRef(null);
-  const hasAutoScrolledRef = useRef(false);
 
   // Background music: Default state is Speaker ON (isMuted = false)
   const audioRef = useRef(null);
@@ -147,9 +144,8 @@ export default function App() {
   const [hintUnlocked, setHintUnlocked] = useState(false);
 
   const [isLoaded, setIsLoaded] = useState(false);
-  const [isVideoEnded, setIsVideoEnded] = useState(false);
-
-  const upperParticles = Array.from({ length: 25 }, (_, i) => i);
+  const [isDoorOpening, setIsDoorOpening] = useState(false);
+  const [isDoorOpened, setIsDoorOpened] = useState(false);
 
   // ---- Music: warm it up muted immediately, unlock real sound on first interaction ----
   useEffect(() => {
@@ -217,19 +213,12 @@ export default function App() {
     }
   };
 
-  const scrollToContent = () => {
-    if (hasAutoScrolledRef.current) return;
-    if (!contentRef.current) return;
-    hasAutoScrolledRef.current = true;
-    contentRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  // Lock page scrolling on the landing stage until all media loads and the intro video finishes.
+  // Lock page scrolling on the landing stage until all media loads and the doors finish opening.
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
-    if (isLoaded && isVideoEnded) return;
+    if (isLoaded && isDoorOpened) return;
 
     window.scrollTo(0, 0);
     const prevHtmlOverflow = document.documentElement.style.overflow;
@@ -262,19 +251,11 @@ export default function App() {
       window.removeEventListener("keydown", preventScrollKeys);
       window.removeEventListener("scroll", keepAtTop);
     };
-  }, [isLoaded, isVideoEnded]);
-
-  useEffect(() => {
-    if (isLoaded && isVideoEnded) {
-      scrollToContent();
-    }
-  }, [isLoaded, isVideoEnded]);
+  }, [isLoaded, isDoorOpened]);
 
   useEffect(() => {
     let cancelled = false;
-    let objectUrl = null;
 
-    hasAutoScrolledRef.current = false;
     if (musicHintRef.current) {
       musicHintRef.current.classList.remove("is-visible");
     }
@@ -302,44 +283,6 @@ export default function App() {
       });
     }
 
-    function waitForVideoReady(video, targetSrc) {
-      return new Promise((resolve) => {
-        if (!video) return resolve();
-        const cleanup = () => {
-          video.removeEventListener("canplaythrough", onReady);
-          video.removeEventListener("loadeddata", onReady);
-          video.removeEventListener("error", onReady);
-        };
-        const onReady = () => {
-          cleanup();
-          resolve();
-        };
-        video.addEventListener("canplaythrough", onReady, { once: true });
-        video.addEventListener("loadeddata", onReady, { once: true });
-        video.addEventListener("error", onReady, { once: true });
-        if (targetSrc && video.src !== targetSrc) {
-          video.src = targetSrc;
-        }
-        video.load();
-      });
-    }
-
-    async function loadIntroVideo(onStep) {
-      const video = videoRef.current;
-      try {
-        const res = await fetch("/intro.mp4");
-        if (!res.ok) throw new Error("Failed to fetch intro video");
-        const blob = await res.blob();
-        if (cancelled) return;
-        objectUrl = URL.createObjectURL(blob);
-        await waitForVideoReady(video, objectUrl);
-      } catch {
-        await waitForVideoReady(video, "/intro.mp4");
-      } finally {
-        onStep();
-      }
-    }
-
     function loadImage(src) {
       return new Promise((resolve) => {
         const img = new Image();
@@ -359,7 +302,7 @@ export default function App() {
     async function loadAll() {
       let loaded = 0;
       const jobs = [];
-      const totalToLoad = STATIC_IMAGES.length + 2; // +1 for audio, +1 for intro video
+      const totalToLoad = STATIC_IMAGES.length + 1; // +1 for audio
 
       const updateProgress = () => {
         loaded++;
@@ -376,9 +319,7 @@ export default function App() {
       await loadAudio();
       updateProgress();
 
-      // 2. Load the full intro video + all project & gallery images in parallel.
-      jobs.push(loadIntroVideo(updateProgress));
-
+      // 2. Load door.png + all project & gallery images in parallel.
       for (const src of STATIC_IMAGES) {
         jobs.push(loadImage(src).then(updateProgress));
       }
@@ -394,18 +335,10 @@ export default function App() {
       if (cancelled) return;
       if (loaderRef.current) loaderRef.current.classList.add("is-hidden");
       setIsLoaded(true);
-
-      const video = videoRef.current;
-      if (video) {
-        video.currentTime = 0;
-        const p = video.play();
-        if (p !== undefined) p.catch(() => {});
-      }
     });
 
     return () => {
       cancelled = true;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, []);
 
@@ -507,24 +440,26 @@ export default function App() {
           stroke: var(--gold);
         }
         
-        .wc-stage{
-          position:relative; height:100vh; height:100svh; width:100%;
-          overflow:hidden; background:var(--bg);
-          display:flex; align-items:center; justify-content:center;
+        .wc-first-page-wrap {
+          position: relative;
+          width: 100%;
+          height: 100vh;
+          height: 100svh;
+          overflow: hidden;
         }
-        .wc-video{
-          display:block; width:100%; height:100%;
-          object-fit:cover; object-position:center center;
+        .wc-first-page-reveal {
+          width: 100%;
+          height: 100%;
+          transform: scale(0.95);
+          filter: brightness(0.88);
+          transition:
+            transform 2.2s cubic-bezier(0.22, 0.86, 0.3, 1),
+            filter 2s ease;
         }
-        .wc-hero{
-          position:absolute; inset:0; z-index:2;
-          display:flex; flex-direction:column; align-items:center; justify-content:center;
-          text-align:center; padding:0 24px; pointer-events:none;
+        .wc-first-page-reveal.is-revealed {
+          transform: scale(1);
+          filter: brightness(1);
         }
-        .wc-hero__eyebrow{ font-size:.68rem; letter-spacing:.35em; text-transform:uppercase; color:var(--gold); margin-bottom:18px; }
-        .wc-hero__names{ font-family:var(--serif); font-weight:500; font-size:clamp(2.4rem, 8vw, 5.5rem); line-height:1.05; }
-        .wc-hero__amp{ color:var(--gold); font-style:italic; padding:0 .15em; }
-        .wc-hero__date{ margin-top:22px; font-size:.75rem; letter-spacing:.3em; text-transform:uppercase; color:var(--grey); }
 
         /* ---- Transparent Sound Toggle ---- */
         .wc-sound-toggle{
@@ -622,37 +557,26 @@ export default function App() {
 
       {/* Mobile-sized shell for all screen sizes */}
       <div className="wc-mobile-shell">
-        {/* Main Landing Video Stage */}
-        <div
-          className="wc-stage"
-          onClick={() => {
-            const video = videoRef.current;
-            if (isLoaded && !isVideoEnded && video && video.paused) {
-              video.play().catch(() => {});
-            }
-          }}
-        >
-          <div className="wc-global-particle-field">
-            {upperParticles.map((id) => (
-              <FallingParticle key={`stage-${id}`} />
-            ))}
-          </div>
-          <video
-            className="wc-video"
-            ref={videoRef}
-            muted
-            playsInline
-            preload="auto"
-            onEnded={() => setIsVideoEnded(true)}
-            onError={() => setIsVideoEnded(true)}
-            aria-label="Wedding invitation intro video"
+        <div className="wc-first-page-wrap">
+          {isLoaded && (
+            <div
+              className={`wc-first-page-reveal ${
+                isDoorOpening || isDoorOpened ? "is-revealed" : ""
+              }`}
+            >
+              <Invite />
+            </div>
+          )}
+
+          <DoorIntro
+            isReady={isLoaded}
+            onOpenStart={() => setIsDoorOpening(true)}
+            onComplete={() => setIsDoorOpened(true)}
           />
-          <div className="wc-hero" ref={heroRef} />
         </div>
 
         {isLoaded && (
-          <div ref={contentRef}>
-            <Invite />
+          <div>
             <VenueSection />
             <ScheduleSection />
             <GallerySection />
