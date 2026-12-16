@@ -388,6 +388,21 @@ export default function RsvpSection() {
           margin-top: 14px;
         }
 
+        .wc-rsvp__compliments {
+          font-family: 'Cormorant Garamond', serif;
+          font-style: italic;
+          font-size: 0.98rem;
+          color: #7c725e;
+          margin-top: 6px;
+        }
+
+        .wc-rsvp__phone {
+          font-family: 'Cormorant Garamond', serif;
+          font-size: 0.98rem;
+          color: #7c725e;
+          margin-top: 6px;
+        }
+
         .wc-rsvp__phone-link {
           color: #8c6a41;
           text-decoration: none;
@@ -638,8 +653,12 @@ export default function RsvpSection() {
         {/* Bottom Closing Signature Segment */}
         <p className="wc-rsvp__closing">Hope to see you there!</p>
         <span className="wc-rsvp__signature">Ben and Akhila</span>
-        <p className="wc-rsvp__note">
-          Presence with blessings only &bull; Ph:{" "}
+        <p className="wc-rsvp__note">Presence with blessings only</p>
+        <p className="wc-rsvp__compliments">
+          Best compliments from: Kiran Rose, Jibin &amp; Jonas
+        </p>
+        <p className="wc-rsvp__phone">
+          Ph:{" "}
           <a href="tel:9947186621" className="wc-rsvp__phone-link">
             9947186621
           </a>

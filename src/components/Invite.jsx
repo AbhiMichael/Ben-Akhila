@@ -353,7 +353,7 @@ export default function Invite() {
             S/o Mrs. Beena Sojan &amp; Mr. Sojan Thomas
             <br />
             <span className="wc-house-name">&lsquo;Ponneduthamkuzhiyil House&rsquo;</span>{" "}
-            Poolakutty, Peravoor, Kannur Dt.
+            Poolakutty, Peravoor, Kannur
           </p>
 
           <p className="wc-line wc-name wc-groom-name">Ben Sojan</p>
